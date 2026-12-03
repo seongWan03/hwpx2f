@@ -1,0 +1,6 @@
+{
+  "name": "hwpx2f",
+  "version": "0.1.0",
+  "description": "Convert Korean Hangul documents (.hwp, .hwpx) to hwp, hwpx, Markdown, PDF or Word with `npx hwpx2f`.",
+  "license": "MIT"
+}
