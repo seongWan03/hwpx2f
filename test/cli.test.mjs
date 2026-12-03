@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,7 +12,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const cli = path.join(root, 'dist/cli.js');
 const fixture = (ext) => path.join(root, 'test/fixtures', `sample.${ext}`);
 const tmp = () => mkdtempSync(path.join(tmpdir(), 'hwpx2f-'));
-const run = (...args) => spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8', env: { ...process.env, DEBUG: '' } });
+const run = (...args) => spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8', env: { ...process.env, HWPX2F_DEBUG: '' } });
 
 function ok(...args) {
   const r = run(...args);
@@ -129,7 +129,7 @@ test('errors', () => {
 
 test('pdf fails clearly without a Korean font', () => {
   const r = spawnSync(process.execPath, [cli, fixture('hwp'), 'pdf', '-o', tmp()], {
-    encoding: 'utf8', env: { ...process.env, DEBUG: '', HWPX2F_FONT: path.join(root, 'package.json') },
+    encoding: 'utf8', env: { ...process.env, HWPX2F_DEBUG: '', HWPX2F_FONT: path.join(root, 'package.json') },
   });
   assert.equal(r.status, 1);
   assert.match(r.stderr, /HWPX2F_FONT is not a readable font with Korean/);
@@ -139,4 +139,34 @@ test('--help and --version', () => {
   assert.match(run('--help').stdout, /Usage: hwpx2f <file> <hwp\|hwpx\|md\|pdf\|word>/);
   const version = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')).version;
   assert.equal(run('-v').stdout.trim(), version);
+});
+
+test('existing outputs, symlinks and hard links are not written over', () => {
+  const dir = tmp();
+  const input = path.join(dir, 'doc.hwpx');
+  copyFileSync(fixture('hwpx'), input);
+  const refused = (re, ...args) => {
+    const r = run(...args);
+    assert.notEqual(r.status, 0, args.join(' '));
+    assert.match(r.stderr, re);
+  };
+  // existing file: kept unless --force
+  writeFileSync(path.join(dir, 'doc.md'), 'keep me');
+  refused(/output already exists/, input, 'md');
+  assert.equal(readFileSync(path.join(dir, 'doc.md'), 'utf8'), 'keep me');
+  ok(input, 'md', '--force');
+  assert.match(readFileSync(path.join(dir, 'doc.md'), 'utf8'), /한글 문서 제목/);
+  // symlink (live or dangling) at the output path: refused even with --force
+  const victim = path.join(dir, 'victim.txt');
+  writeFileSync(victim, 'victim');
+  symlinkSync(victim, path.join(dir, 'doc.docx'));
+  symlinkSync(path.join(dir, 'created-outside.txt'), path.join(dir, 'doc.pdf'));
+  refused(/symbolic link/, input, 'word', '-f');
+  refused(/symbolic link/, input, 'pdf', '-f');
+  assert.equal(readFileSync(victim, 'utf8'), 'victim');
+  assert.ok(!existsSync(path.join(dir, 'created-outside.txt')));
+  // hard link to the input
+  linkSync(input, path.join(dir, 'hl.hwp'));
+  refused(/refusing to overwrite the input file/, input, 'hwp', '-o', path.join(dir, 'hl.hwp'), '-f');
+  assert.deepEqual(readFileSync(input), readFileSync(fixture('hwpx')));
 });

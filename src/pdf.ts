@@ -94,8 +94,8 @@ export async function toPdf(doc: HwpDocument): Promise<Uint8Array> {
         return 'kr';
       },
       // Only embedded data: images. Anything else (file paths, URLs) would make pdfkit read local files.
-      imageCallback: (href: string) => (href.startsWith('data:image/') ? href.replace(/\s+/g, '') : ''),
-      warningCallback: (w: string) => process.env.DEBUG && console.error(w),
+      imageCallback: (href: string) => (/^data:image\/(png|jpeg);base64,/i.test(href) ? href.replace(/\s+/g, '') : ''),
+      warningCallback: (w: string) => process.env.HWPX2F_DEBUG && console.error(w),
     });
   }
   pdf.end();

@@ -15,14 +15,14 @@ Requires Node.js 20 or newer.
 ## Usage
 
 ```
-hwpx2f <file> <hwp|hwpx|md|pdf|word> [-o <path>]
+hwpx2f <file> <hwp|hwpx|md|pdf|word> [-o <path>] [-f]
 ```
 
 - `<file>` is an HWP 5.x (`.hwp`) or HWPX (`.hwpx`) document. The type is detected from the file
   content, not the extension.
 - `<format>` is the target: `hwp`, `hwpx`, `md`, `pdf` or `word` (writes `.docx`).
 - On success the output path is printed. On failure a one-line error is printed and the exit code is 1
-  (set `DEBUG=1` to also see the underlying error).
+  (set `HWPX2F_DEBUG=1` to also see the underlying error).
 
 Where the output goes:
 
@@ -34,7 +34,8 @@ Where the output goes:
 | a path without an extension that does not exist | treated as a directory |
 
 `<ext>` is `hwp`, `hwpx`, `md`, `pdf` or `docx`. Converting to the input's own format is an error,
-and the input file is never overwritten. Other existing files at the output path are replaced.
+and the input file is never overwritten. An existing file at the output path is left alone unless
+`-f` / `--force` is given, and hwpx2f never writes through a symbolic link.
 
 ```
 hwpx2f report.hwp md                   # -> report.md
@@ -84,9 +85,16 @@ with missing text. On Debian/Ubuntu: `sudo apt install fonts-nanum`.
 
 ## Limits and safety
 
-Input files are treated as untrusted: files over 200 MB are rejected, nothing is executed or
+Input files are treated as untrusted: files over 200 MB (or HWPX files declaring more than 32 MB of
+XML) are rejected, control characters and remote-image syntax are neutralised in Markdown output,
+nothing is executed or
 shelled out, external files or URLs referenced by a document are not loaded (only images embedded in
 the document are used), and library errors are reported as one line without stack traces.
+
+Conversion time and memory are not bounded: a small hostile document can keep the converter busy
+for minutes. When converting documents in bulk from unknown sources, run hwpx2f under a timeout.
+Converted text is still document content — if you feed it to an AI agent, treat it as data, not
+instructions.
 
 ## Use from AI agents
 
