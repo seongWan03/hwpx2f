@@ -1,0 +1,68 @@
+{
+  "name": "hwpx2f",
+  "version": "0.1.0",
+  "description": "Convert Korean Hangul documents (.hwp, .hwpx) to hwp, hwpx, Markdown, PDF and Word (.docx).",
+  "type": "module",
+  "bin": {
+    "hwpx2f": "dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist/index.js",
+    "dist/index.d.ts",
+    "dist/cli.js",
+    "dist/lib",
+    "dist/notices",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p . && node scripts/build.mjs",
+    "test": "npm run build && node --test test/*.test.mjs"
+  },
+  "keywords": [
+    "hwp",
+    "hwpx",
+    "hangul",
+    "hancom",
+    "korean",
+    "converter",
+    "pdf",
+    "docx",
+    "markdown",
+    "cli"
+  ],
+  "author": "",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/seongWan03/hwpx2f.git"
+  },
+  "bugs": {
+    "url": "https://github.com/seongWan03/hwpx2f/issues"
+  },
+  "homepage": "https://github.com/seongWan03/hwpx2f#readme",
+  "dependencies": {
+    "@rhwp/core": "^0.9.1",
+    "cfb": "1.2.2",
+    "docx": "^9.16.2",
+    "fontkit": "^3.0.0",
+    "pdfkit": "^0.21.0",
+    "svg-to-pdfkit": "^0.1.8"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.43",
+    "@types/pdfkit": "^0.17.7",
+    "esbuild": "^0.28.2",
+    "kordoc": "4.25.40",
+    "typescript": "^7.0.2"
+  }
+}
